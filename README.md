@@ -29,4 +29,9 @@ Then open:
 - Web page: http://localhost:8080
 - API docs (Swagger): http://localhost:8080/swagger-ui/index.html
 
+Anyone can browse the catalog. Staff sign-in:
+
+- Username: `staff`
+- Password: `staffpass123`
+
 Sample data is added automatically on the first start.

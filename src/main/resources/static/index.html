@@ -107,7 +107,24 @@
       background: #ef4444;
       color: #fff;
     }
-    .appbar-actions { margin-left: auto; }
+    .appbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .staff-chip {
+      display: inline-flex;
+      align-items: center;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(96, 165, 250, 0.18);
+      color: #dbeafe;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    body:not(.staff) .staff-only { display: none !important; }
+    body.staff .guest-only { display: none !important; }
+    body:not(.staff) .layout { grid-template-columns: 1fr; }
+    body:not(.staff) .stats { grid-template-columns: minmax(0, 280px); }
     .btn-on-dark {
       background: rgba(255, 255, 255, 0.08);
       border-color: rgba(255, 255, 255, 0.2);
@@ -629,6 +646,7 @@
     .lend-book .cover.placeholder { font-size: 0.85rem; }
     .lend-book-title { font-weight: 650; line-height: 1.3; }
     .lend-book-sub { color: var(--muted); font-size: 0.8rem; }
+    .login-note { margin: 0 0 14px; color: var(--muted); font-size: 0.86rem; }
 
     /* ===== Categories drawer ===== */
     .drawer-backdrop {
@@ -721,10 +739,13 @@
       </div>
       <nav class="mainnav" aria-label="Main">
         <a href="#catalog" id="nav-catalog">Catalog</a>
-        <a href="#loans" id="nav-loans">Loans <span class="nav-badge" id="overdue-badge" title="Overdue loans" hidden>0</span></a>
+        <a href="#loans" id="nav-loans" class="staff-only">Loans <span class="nav-badge" id="overdue-badge" title="Overdue loans" hidden>0</span></a>
       </nav>
       <div class="appbar-actions">
-        <button type="button" class="btn btn-on-dark" id="categories-btn">
+        <span class="staff-chip" id="staff-chip" hidden>Staff</span>
+        <button type="button" class="btn btn-on-dark guest-only" id="staff-login-btn">Staff sign in</button>
+        <button type="button" class="btn btn-on-dark staff-only" id="staff-logout-btn" hidden>Sign out</button>
+        <button type="button" class="btn btn-on-dark staff-only" id="categories-btn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
             <line x1="7" y1="7" x2="7.01" y2="7"></line>
@@ -739,7 +760,7 @@
   <main class="page" id="view-catalog">
     <div class="page-head">
       <h1>Catalog</h1>
-      <p>Browse the collection, lend copies and keep book records up to date.</p>
+      <p id="catalog-lead">Browse the collection. Staff can sign in to add titles and record loans.</p>
     </div>
 
     <div class="stats">
@@ -748,17 +769,17 @@
         <span class="stat-value" id="stat-titles">–</span>
         <span class="stat-note">in the collection</span>
       </div>
-      <button type="button" class="stat" data-go-status="ACTIVE">
+      <button type="button" class="stat staff-only" data-go-status="ACTIVE">
         <span class="stat-label">On loan</span>
         <span class="stat-value" id="stat-active">–</span>
         <span class="stat-note">copies currently out</span>
       </button>
-      <button type="button" class="stat" id="stat-overdue-card" data-go-status="OVERDUE">
+      <button type="button" class="stat staff-only" id="stat-overdue-card" data-go-status="OVERDUE">
         <span class="stat-label">Overdue</span>
         <span class="stat-value" id="stat-overdue">–</span>
         <span class="stat-note">past their due date</span>
       </button>
-      <button type="button" class="stat" data-go-status="RETURNED">
+      <button type="button" class="stat staff-only" data-go-status="RETURNED">
         <span class="stat-label">Returned</span>
         <span class="stat-value" id="stat-returned">–</span>
         <span class="stat-note">closed loan records</span>
@@ -808,7 +829,7 @@
         <nav class="pager" id="pager" aria-label="Catalog pages" hidden></nav>
       </section>
 
-      <aside class="panel" id="book-card" aria-labelledby="form-heading">
+      <aside class="panel staff-only" id="book-card" aria-labelledby="form-heading">
         <div class="panel-head">
           <h2 id="form-heading">Add to collection</h2>
           <p id="form-sub">Create a catalog record for a new title.</p>
@@ -961,6 +982,35 @@
     </section>
   </main>
 
+  <!-- ===== Staff sign-in ===== -->
+  <dialog class="modal" id="login-dialog" aria-labelledby="login-heading">
+    <form id="login-form" novalidate>
+      <div class="modal-head">
+        <h2 id="login-heading">Staff sign in</h2>
+        <button type="button" class="icon-btn" id="login-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="login-note">Visitors can browse the catalog. Sign in to add books, manage categories and record loans.</p>
+        <p class="login-note">Staff username: <strong>staff</strong> · password: <strong>staffpass123</strong></p>
+        <div id="login-error" class="form-error" role="alert"></div>
+        <div class="field" data-field="username">
+          <label for="login-user">Username</label>
+          <input id="login-user" class="input" name="username" type="text" autocomplete="username">
+          <div class="field-error"></div>
+        </div>
+        <div class="field" data-field="password">
+          <label for="login-pass">Password</label>
+          <input id="login-pass" class="input" name="password" type="password" autocomplete="current-password">
+          <div class="field-error"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" id="login-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="login-submit">Sign in</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- ===== Lend dialog ===== -->
   <dialog class="modal" id="lend-dialog" aria-labelledby="lend-heading">
     <form id="lend-form" novalidate>
@@ -1103,6 +1153,16 @@
         lendClose: $('lend-close'),
         // Categories drawer
         categoriesBtn: $('categories-btn'),
+        staffLoginBtn: $('staff-login-btn'),
+        staffLogoutBtn: $('staff-logout-btn'),
+        staffChip: $('staff-chip'),
+        catalogLead: $('catalog-lead'),
+        loginDialog: $('login-dialog'),
+        loginForm: $('login-form'),
+        loginError: $('login-error'),
+        loginSubmit: $('login-submit'),
+        loginCancel: $('login-cancel'),
+        loginClose: $('login-close'),
         drawer: $('drawer'),
         backdrop: $('drawer-backdrop'),
         drawerClose: $('drawer-close'),
@@ -1128,8 +1188,84 @@
       const filters = { categoryId: null, language: '', availableOnly: false };
       const paging = { page: 0, size: Number(els.sizeSelect.value), sort: els.sortSelect.value };
       const loanQuery = { status: 'ACTIVE', page: 0, size: 10, sort: LOAN_SORT.ACTIVE };
+      const STAFF_USER_KEY = 'bookshelf.user';
+      const STAFF_PASS_KEY = 'bookshelf.pass';
 
       // ===== Helpers =====
+
+      function isStaff() {
+        return document.body.classList.contains('staff');
+      }
+
+      function staffUser() {
+        return sessionStorage.getItem(STAFF_USER_KEY);
+      }
+
+      function staffPassword() {
+        return sessionStorage.getItem(STAFF_PASS_KEY);
+      }
+
+      function authHeaders(extra) {
+        const headers = Object.assign({ Accept: 'application/json' }, extra || {});
+        const user = staffUser();
+        const pass = staffPassword();
+        if (user && pass) headers.Authorization = 'Basic ' + btoa(user + ':' + pass);
+        return headers;
+      }
+
+      function applyStaffUi(username) {
+        const signedIn = !!username;
+        document.body.classList.toggle('staff', signedIn);
+        els.staffChip.hidden = !signedIn;
+        els.staffLogoutBtn.hidden = !signedIn;
+        els.catalogLead.textContent = signedIn
+          ? 'Browse the collection, lend copies and keep book records up to date.'
+          : 'Browse the collection. Staff can sign in to add titles and record loans.';
+        if (!signedIn && location.hash === '#loans') location.hash = '#catalog';
+        if (!signedIn && els.lendDialog.open) els.lendDialog.close();
+        if (!signedIn && isDrawerOpenSafe()) closeDrawer();
+        route();
+        loadBooks();
+      }
+
+      function isDrawerOpenSafe() {
+        return els.drawer && els.drawer.classList.contains('open');
+      }
+
+      function openLogin() {
+        els.loginForm.reset();
+        clearErrors(els.loginForm, els.loginError);
+        els.loginDialog.showModal();
+        els.loginForm.elements.username.focus();
+      }
+
+      function closeLogin() {
+        if (els.loginDialog.open) els.loginDialog.close();
+      }
+
+      function signOut() {
+        sessionStorage.removeItem(STAFF_USER_KEY);
+        sessionStorage.removeItem(STAFF_PASS_KEY);
+        applyStaffUi(null);
+        toast('Signed out. You are browsing as a visitor.');
+      }
+
+      async function restoreStaffSession() {
+        if (!staffUser() || !staffPassword()) {
+          applyStaffUi(null);
+          return;
+        }
+        try {
+          const res = await fetch('/api/session', { headers: authHeaders() });
+          if (!res.ok) throw new Error('expired');
+          const body = await res.json();
+          applyStaffUi(body.username || staffUser());
+        } catch {
+          sessionStorage.removeItem(STAFF_USER_KEY);
+          sessionStorage.removeItem(STAFF_PASS_KEY);
+          applyStaffUi(null);
+        }
+      }
 
       function el(tag, className, text) {
         const node = document.createElement(tag);
@@ -1154,7 +1290,7 @@
       }
 
       async function fetchJson(url) {
-        const res = await fetch(url, { headers: { Accept: 'application/json' } });
+        const res = await fetch(url, { headers: authHeaders() });
         if (!res.ok) throw new Error(serverMessage(await readBody(res)) || `Server responded with ${res.status}`);
         return (await res.json()) || [];
       }
@@ -1162,9 +1298,15 @@
       async function send(method, url, payload) {
         const res = await fetch(url, {
           method,
-          headers: payload === undefined ? { Accept: 'application/json' } : { 'Content-Type': 'application/json', Accept: 'application/json' },
+          headers: payload === undefined
+            ? authHeaders()
+            : authHeaders({ 'Content-Type': 'application/json' }),
           body: payload === undefined ? undefined : JSON.stringify(payload),
         });
+        if (res.status === 401) {
+          signOut();
+          openLogin();
+        }
         return { res, body: await readBody(res) };
       }
 
@@ -1283,7 +1425,7 @@
       // ===== Views =====
 
       function currentView() {
-        return location.hash === '#loans' ? 'loans' : 'catalog';
+        return isStaff() && location.hash === '#loans' ? 'loans' : 'catalog';
       }
 
       function route() {
@@ -1508,22 +1650,24 @@
         body.appendChild(meta);
         body.appendChild(availabilityElement(book));
 
-        const actions = el('div', 'book-actions');
-        const lend = el('button', 'btn btn-primary btn-sm', 'Lend');
-        lend.type = 'button';
-        lend.disabled = (Number(book.copiesAvailable) || 0) === 0;
-        lend.setAttribute('aria-label', `Lend ${book.title || 'book'}`);
-        lend.addEventListener('click', () => openLend(book));
-        const edit = el('button', 'btn btn-secondary btn-sm', 'Edit');
-        edit.type = 'button';
-        edit.setAttribute('aria-label', `Edit ${book.title || 'book'}`);
-        edit.addEventListener('click', () => startEdit(book, edit));
-        const del = el('button', 'btn btn-danger btn-sm', 'Remove');
-        del.type = 'button';
-        del.setAttribute('aria-label', `Remove ${book.title || 'book'} from the collection`);
-        del.addEventListener('click', () => deleteBook(book, del));
-        actions.append(lend, edit, del);
-        body.appendChild(actions);
+        if (isStaff()) {
+          const actions = el('div', 'book-actions');
+          const lend = el('button', 'btn btn-primary btn-sm', 'Lend');
+          lend.type = 'button';
+          lend.disabled = (Number(book.copiesAvailable) || 0) === 0;
+          lend.setAttribute('aria-label', `Lend ${book.title || 'book'}`);
+          lend.addEventListener('click', () => openLend(book));
+          const edit = el('button', 'btn btn-secondary btn-sm', 'Edit');
+          edit.type = 'button';
+          edit.setAttribute('aria-label', `Edit ${book.title || 'book'}`);
+          edit.addEventListener('click', () => startEdit(book, edit));
+          const del = el('button', 'btn btn-danger btn-sm', 'Remove');
+          del.type = 'button';
+          del.setAttribute('aria-label', `Remove ${book.title || 'book'} from the collection`);
+          del.addEventListener('click', () => deleteBook(book, del));
+          actions.append(lend, edit, del);
+          body.appendChild(actions);
+        }
 
         card.appendChild(body);
         return card;
@@ -1835,8 +1979,13 @@
       async function uploadCover(bookId) {
         const res = await fetch(`${API}/${encodeURIComponent(bookId)}/cover`, {
           method: 'POST',
+          headers: authHeaders(),
           body: new FormData(els.coverForm),
         });
+        if (res.status === 401) {
+          signOut();
+          openLogin();
+        }
         if (!res.ok) throw new Error(serverMessage(await readBody(res)) || `server responded with ${res.status}`);
       }
 
@@ -2003,6 +2152,10 @@
       }
 
       function openLend(book) {
+        if (!isStaff()) {
+          openLogin();
+          return;
+        }
         lendingBook = book;
         els.lendForm.reset();
         clearErrors(els.lendForm, els.lendError);
@@ -2222,6 +2375,10 @@
       }
 
       function openDrawer() {
+        if (!isStaff()) {
+          openLogin();
+          return;
+        }
         if (!isDrawerOpen()) lastFocus = document.activeElement;
         loadCategories();
         els.drawer.classList.add('open');
@@ -2417,13 +2574,58 @@
         }
       }
 
+      els.staffLoginBtn.addEventListener('click', openLogin);
+      els.staffLogoutBtn.addEventListener('click', signOut);
+      els.loginCancel.addEventListener('click', closeLogin);
+      els.loginClose.addEventListener('click', closeLogin);
+
+      els.loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clearErrors(els.loginForm, els.loginError);
+        const username = els.loginForm.elements.username.value.trim();
+        const password = els.loginForm.elements.password.value;
+        if (!username) {
+          setFieldError(els.loginForm, 'username', 'Username is required');
+          return;
+        }
+        if (!password) {
+          setFieldError(els.loginForm, 'password', 'Password is required');
+          return;
+        }
+
+        els.loginSubmit.disabled = true;
+        els.loginSubmit.textContent = 'Signing in…';
+        try {
+          const res = await fetch('/api/session', {
+            headers: {
+              Accept: 'application/json',
+              Authorization: 'Basic ' + btoa(username + ':' + password),
+            },
+          });
+          if (!res.ok) {
+            showError(els.loginError, 'Wrong username or password.');
+            return;
+          }
+          sessionStorage.setItem(STAFF_USER_KEY, username);
+          sessionStorage.setItem(STAFF_PASS_KEY, password);
+          closeLogin();
+          applyStaffUi(username);
+          toast('Signed in as staff.');
+        } catch (err) {
+          showError(els.loginError, 'Could not reach the server: ' + err.message);
+        } finally {
+          els.loginSubmit.disabled = false;
+          els.loginSubmit.textContent = 'Sign in';
+        }
+      });
+
       // ===== Start =====
 
-      route();
-      loadCategories();
-      loadLanguages();
-      loadBooks();
-      loadSummary();
+      restoreStaffSession().then(() => {
+        loadCategories();
+        loadLanguages();
+        loadSummary();
+      });
     })();
   </script>
 </body>
