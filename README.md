@@ -38,12 +38,12 @@ Then open:
 - API docs (Swagger): http://localhost:8080/swagger-ui/index.html
 - Library config (profiles + properties): http://localhost:8080/api/library
 
-Anyone can browse the catalog. Staff sign-in:
+Anyone can browse the catalog. Staff sign-in (stored in PostgreSQL table `app_users`, password hashed with BCrypt):
 
 - Username: `staff`
 - Password: `staffpass123`
 
-Sample data is added automatically on the first start.
+Sample catalog data is added automatically on the first start. The staff account is created on startup if it is missing.
 
 ## Configuration
 
@@ -57,4 +57,6 @@ Shared settings live in `application.properties`. Profile-specific overrides:
 Custom settings are bound with `@ConfigurationProperties`:
 
 - `app.library.*` → `LibraryProperties` (name, default loan days)
-- `app.security.*` → `SecurityProperties` (staff username / password)
+- `app.security.*` → `SecurityProperties` (used once to seed the staff row in `app_users`)
+
+Authentication uses `DatabaseUserDetailsService` (implements `UserDetailsService`) so logins are checked against the database, not an in-memory user list.

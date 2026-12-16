@@ -8,11 +8,8 @@ import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -47,21 +44,11 @@ public class SecurityConfig {
         return http.build();
     }
 
+    // Used when seeding the staff row and when checking passwords at login
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    // Replaces Boot's generated "user" account. Visitors still browse without logging in.
-    // Credentials come from SecurityProperties (app.security.*), not hard-coded here.
-    @Bean
-    public UserDetailsService userDetailsService(
-            PasswordEncoder passwordEncoder,
-            SecurityProperties securityProperties) {
-        var staff = User.withUsername(securityProperties.staffUsername())
-                .password(passwordEncoder.encode(securityProperties.staffPassword()))
-                .roles("STAFF")
-                .build();
-        return new InMemoryUserDetailsManager(staff);
-    }
+    // UserDetailsService is DatabaseUserDetailsService — loads AppUser rows from PostgreSQL
 }
