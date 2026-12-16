@@ -5,6 +5,7 @@ import com.bookshelf.bookshelfapi.exception.BusinessRuleException;
 import com.bookshelf.bookshelfapi.exception.DuplicateResourceException;
 import com.bookshelf.bookshelfapi.exception.ResourceNotFoundException;
 import com.bookshelf.bookshelfapi.model.Category;
+import com.bookshelf.bookshelfapi.repository.BookRepository;
 import com.bookshelf.bookshelfapi.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,9 +18,11 @@ import java.util.List;
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final BookRepository bookRepository;
 
-    public CategoryService(CategoryRepository categoryRepository) {
+    public CategoryService(CategoryRepository categoryRepository, BookRepository bookRepository) {
         this.categoryRepository = categoryRepository;
+        this.bookRepository = bookRepository;
     }
 
     public List<CategoryResponse> getAllCategories() {
@@ -29,6 +32,11 @@ public class CategoryService {
     public Category getCategoryById(Long id) {
         return categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + id));
+    }
+
+    public long countBooksInCategory(Long id) {
+        getCategoryById(id);
+        return bookRepository.countByCategoryId(id);
     }
 
     @Transactional

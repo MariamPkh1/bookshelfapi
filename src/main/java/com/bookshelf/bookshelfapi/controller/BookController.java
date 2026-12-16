@@ -51,6 +51,12 @@ public class BookController {
         return bookService.getLanguages();
     }
 
+    // GET /api/books/author?name=Orwell
+    @GetMapping("/author")
+    public List<Book> getBooksByAuthor(@RequestParam String name) {
+        return bookService.getBooksByAuthor(name);
+    }
+
     private Page<BookResponse> toResponses(Page<Book> books) {
         Map<Long, Long> onLoan = bookService.countCopiesOnLoan(books.getContent());
         return books.map(book -> BookResponse.fromEntity(book, onLoan.getOrDefault(book.getId(), 0L)));
@@ -75,6 +81,13 @@ public class BookController {
                            @RequestParam(required = false) Long categoryId) {
         return bookService.updateBook(id, book, categoryId);
     }
+
+    // PATCH /api/books/{id}  e.g. {"replacementCost": 19.99} updates only that field
+    @PatchMapping("/{id}")
+    public Book patchBook(@PathVariable Long id, @RequestBody Map<String, Object> updates) {
+        return bookService.patchBook(id, updates);
+    }
+
     // DELETE /api/books/{id}
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBook(@PathVariable Long id) {

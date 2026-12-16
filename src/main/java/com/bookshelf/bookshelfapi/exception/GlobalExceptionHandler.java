@@ -86,6 +86,12 @@ public class GlobalExceptionHandler {
                 "Invalid value '" + ex.getValue() + "' for parameter '" + ex.getName() + "'");
     }
 
+    // Bad PATCH field names or values from BookService.patchBook
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage());
+    }
+
     private ResponseEntity<Map<String, Object>> buildResponse(HttpStatus status, String error, String message) {
         Map<String, Object> response = new HashMap<>();
         response.put("timestamp", LocalDateTime.now().toString());

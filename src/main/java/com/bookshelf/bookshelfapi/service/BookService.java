@@ -83,6 +83,10 @@ public class BookService {
         return bookRepository.findByTitleContainingIgnoreCase(keyword, pageable);
     }
 
+    public List<Book> getBooksByAuthor(String name) {
+        return bookRepository.findByAuthor(name);
+    }
+
     public Optional<Book> getBookById(Long id) {
         return bookRepository.findById(id);
     }
@@ -126,6 +130,102 @@ public class BookService {
         }
 
         return bookRepository.save(book);
+    }
+
+    // Updates only the keys present in the body (lab bonus PATCH). Unknown keys are rejected.
+    @Transactional
+    public Book patchBook(Long id, Map<String, Object> updates) {
+        Book book = findBookOrThrow(id);
+        if (updates == null || updates.isEmpty()) {
+            return book;
+        }
+
+        for (Map.Entry<String, Object> entry : updates.entrySet()) {
+            String field = entry.getKey();
+            Object value = entry.getValue();
+            switch (field) {
+                case "title" -> book.setTitle(requireText(field, value));
+                case "author" -> book.setAuthor(requireText(field, value));
+                case "description" -> book.setDescription(optionalText(field, value));
+                case "isbn" -> book.setIsbn(optionalText(field, value));
+                case "language" -> book.setLanguage(requireText(field, value));
+                case "shelfLocation" -> book.setShelfLocation(optionalText(field, value));
+                case "replacementCost" -> book.setReplacementCost(requireDecimal(field, value));
+                case "copiesAvailable" -> book.setCopiesAvailable(requireInteger(field, value));
+                case "categoryId" -> {
+                    if (value == null) {
+                        book.setCategory(null);
+                    } else {
+                        Long categoryId = requireLong(field, value);
+                        Category category = categoryRepository.findById(categoryId)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                        "Category not found with id: " + categoryId));
+                        book.setCategory(category);
+                    }
+                }
+                default -> throw new IllegalArgumentException("Unknown field: " + field);
+            }
+        }
+
+        return bookRepository.save(book);
+    }
+
+    private static String requireText(String field, Object value) {
+        if (value == null) {
+            throw new IllegalArgumentException(field + " cannot be null");
+        }
+        String text = value.toString().trim();
+        if (text.isEmpty()) {
+            throw new IllegalArgumentException(field + " cannot be blank");
+        }
+        return text;
+    }
+
+    private static String optionalText(String field, Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (!(value instanceof String) && !(value instanceof Number) && !(value instanceof Boolean)) {
+            throw new IllegalArgumentException(field + " must be a string or null");
+        }
+        String text = value.toString().trim();
+        return text.isEmpty() ? null : text;
+    }
+
+    private static BigDecimal requireDecimal(String field, Object value) {
+        if (value == null) {
+            throw new IllegalArgumentException(field + " cannot be null");
+        }
+        try {
+            return new BigDecimal(value.toString());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException(field + " must be a number");
+        }
+    }
+
+    private static Integer requireInteger(String field, Object value) {
+        if (value == null) {
+            throw new IllegalArgumentException(field + " cannot be null");
+        }
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        try {
+            return Integer.valueOf(value.toString());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException(field + " must be an integer");
+        }
+    }
+
+    private static Long requireLong(String field, Object value) {
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        try {
+            return Long.valueOf(value.toString());
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException(field + " must be a number");
+        }
     }
 
     @Transactional

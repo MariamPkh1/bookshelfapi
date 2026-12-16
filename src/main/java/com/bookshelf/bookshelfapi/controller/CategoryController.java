@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 // Errors (404, 409 duplicate name / category in use, 400 validation) are turned into JSON by GlobalExceptionHandler
 @RestController
@@ -30,6 +31,12 @@ public class CategoryController {
     @GetMapping("/{id}")
     public Category getCategoryById(@PathVariable Long id) {
         return categoryService.getCategoryById(id);
+    }
+
+    // GET /api/categories/{id}/count -> {"bookCount": 3}
+    @GetMapping("/{id}/count")
+    public Map<String, Long> countBooksInCategory(@PathVariable Long id) {
+        return Map.of("bookCount", categoryService.countBooksInCategory(id));
     }
 
     // POST /api/categories

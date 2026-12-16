@@ -16,8 +16,13 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 
     Page<Book> findByTitleContainingIgnoreCase(String keyword, Pageable pageable);
 
+    // Exact author match for GET /api/books/author?name=...
+    List<Book> findByAuthor(String author);
+
     // Find books in a category
     List<Book> findByCategoryId(Long categoryId);
+
+    long countByCategoryId(Long categoryId);
 
     // Method-name query with And: books in a category that still have copies on the shelf
     List<Book> findByCategoryIdAndCopiesAvailableGreaterThan(Long categoryId, Integer copies);
