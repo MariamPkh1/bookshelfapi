@@ -24,10 +24,19 @@ CREATE DATABASE bookshelf_db OWNER bookshelf_user;
 
 (On macOS/Linux: `./mvnw spring-boot:run`)
 
+The **dev** profile is active by default (`spring.profiles.active=dev`): SQL logging on, `ddl-auto=update`.
+
+To run with the **prod** profile:
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--spring.profiles.active=prod"
+```
+
 Then open:
 
 - Web page: http://localhost:8080
 - API docs (Swagger): http://localhost:8080/swagger-ui/index.html
+- Library config (profiles + properties): http://localhost:8080/api/library
 
 Anyone can browse the catalog. Staff sign-in:
 
@@ -35,3 +44,17 @@ Anyone can browse the catalog. Staff sign-in:
 - Password: `staffpass123`
 
 Sample data is added automatically on the first start.
+
+## Configuration
+
+Shared settings live in `application.properties`. Profile-specific overrides:
+
+| File | When | Notable settings |
+|------|------|------------------|
+| `application-dev.properties` | default local run | `ddl-auto=update`, SQL logging |
+| `application-prod.properties` | `--spring.profiles.active=prod` | `ddl-auto=validate`, quieter logs, env-based secrets |
+
+Custom settings are bound with `@ConfigurationProperties`:
+
+- `app.library.*` → `LibraryProperties` (name, default loan days)
+- `app.security.*` → `SecurityProperties` (staff username / password)

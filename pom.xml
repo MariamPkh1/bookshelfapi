@@ -13,7 +13,7 @@
 	<version>0.0.1-SNAPSHOT</version>
 	<name>Bookshelf API</name>
 	<description>Library management REST API: books, categories, tags, loans and cover image uploads</description>
-	<url>https://github.com/Mariammm870/bookshelfapi</url>
+	<url>https://github.com/MariamPkh1/bookshelfapi</url>
 	<properties>
 		<java.version>17</java.version>
 	</properties>

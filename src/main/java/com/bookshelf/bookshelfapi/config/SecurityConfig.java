@@ -1,7 +1,6 @@
 package com.bookshelf.bookshelfapi.config;
 
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -54,13 +53,13 @@ public class SecurityConfig {
     }
 
     // Replaces Boot's generated "user" account. Visitors still browse without logging in.
+    // Credentials come from SecurityProperties (app.security.*), not hard-coded here.
     @Bean
     public UserDetailsService userDetailsService(
             PasswordEncoder passwordEncoder,
-            @Value("${app.security.staff-username}") String username,
-            @Value("${app.security.staff-password}") String password) {
-        var staff = User.withUsername(username)
-                .password(passwordEncoder.encode(password))
+            SecurityProperties securityProperties) {
+        var staff = User.withUsername(securityProperties.staffUsername())
+                .password(passwordEncoder.encode(securityProperties.staffPassword()))
                 .roles("STAFF")
                 .build();
         return new InMemoryUserDetailsManager(staff);
