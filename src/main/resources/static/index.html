@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ka">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -108,6 +108,12 @@
       color: #fff;
     }
     .appbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .lang-switch {
+      height: 34px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.35); background: transparent; color: inherit;
+      font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .lang-switch option { color: #111; background: #fff; }
     .staff-chip {
       display: inline-flex;
       align-items: center;
@@ -742,6 +748,10 @@
         <a href="#loans" id="nav-loans" class="staff-only">Loans <span class="nav-badge" id="overdue-badge" title="Overdue loans" hidden>0</span></a>
       </nav>
       <div class="appbar-actions">
+        <select id="ui-language" class="lang-switch" aria-label="Interface language" title="Interface language">
+          <option value="ka">ქართული</option>
+          <option value="en">English</option>
+        </select>
         <span class="staff-chip" id="staff-chip" hidden>Staff</span>
         <button type="button" class="btn btn-on-dark guest-only" id="staff-login-btn">Staff sign in</button>
         <button type="button" class="btn btn-on-dark staff-only" id="staff-logout-btn" hidden>Sign out</button>
@@ -1086,6 +1096,330 @@
     (function () {
       'use strict';
 
+      // ===== Interface language: Georgian by default, English optional =====
+      const UI_LANG_KEY = 'bookshelf.uiLanguage';
+      let uiLang = 'ka';
+      try {
+        const saved = localStorage.getItem(UI_LANG_KEY);
+        if (saved === 'ka' || saved === 'en') uiLang = saved;
+      } catch { /* storage unavailable */ }
+
+      const KA = {
+        'Library desk': 'ბიბლიოთეკის დახლი',
+        'Catalog': 'კატალოგი',
+        'Loans': 'სესხებები',
+        'Staff': 'პერსონალი',
+        'Staff sign in': 'პერსონალის შესვლა',
+        'Sign out': 'გასვლა',
+        'Manage categories': 'კატეგორიების მართვა',
+        'Browse the collection. Staff can sign in to add titles and record loans.': 'დაათვალიერეთ კოლექცია. პერსონალს შეუძლია შესვლა წიგნების დასამატებლად და სესხებების დასაფიქსირებლად.',
+        'Browse the collection, lend copies and keep book records up to date.': 'დაათვალიერეთ კოლექცია, გაასესხეთ ასლები და განაახლეთ წიგნების ჩანაწერები.',
+        'Titles': 'წიგნები',
+        'in the collection': 'კოლექციაში',
+        'On loan': 'გასესხებული',
+        'copies currently out': 'ამჟამად გატანილი ასლები',
+        'Overdue': 'ვადაგადაცილებული',
+        'past their due date': 'დაბრუნების ვადა გასულია',
+        'Returned': 'დაბრუნებული',
+        'closed loan records': 'დახურული სესხებები',
+        'Collection': 'კოლექცია',
+        'Search title, author, ISBN or shelf…': 'მოძებნეთ სათაური, ავტორი, ISBN ან თარო…',
+        'Search the catalog': 'კატალოგში ძიება',
+        'Filter by language': 'ენის მიხედვით ფილტრი',
+        'All languages': 'ყველა ენა',
+        'Available only': 'მხოლოდ ხელმისაწვდომი',
+        'Filter by category': 'კატეგორიის მიხედვით ფილტრი',
+        'Sort': 'დალაგება',
+        'Title A–Z': 'სათაური ა–ჰ',
+        'Title Z–A': 'სათაური ჰ–ა',
+        'Author A–Z': 'ავტორი ა–ჰ',
+        'Shelf location': 'თაროს ადგილი',
+        'Most copies available': 'ყველაზე მეტი ხელმისაწვდომი ასლი',
+        'Recently added': 'ახლად დამატებული',
+        'Show': 'ჩვენება',
+        'Catalog pages': 'კატალოგის გვერდები',
+        'Add to collection': 'კოლექციაში დამატება',
+        'Create a catalog record for a new title.': 'შექმენით ახალი წიგნის კატალოგის ჩანაწერი.',
+        'Book details': 'წიგნის დეტალები',
+        'Title': 'სათაური',
+        'Author': 'ავტორი',
+        'Description': 'აღწერა',
+        '(optional)': '(არასავალდებულო)',
+        'Catalog record': 'კატალოგის ჩანაწერი',
+        'Language': 'ენა',
+        'Shelf': 'თარო',
+        'ISBN': 'ISBN',
+        'Category': 'კატეგორია',
+        'No category': 'კატეგორიის გარეშე',
+        'Create categories with “Manage categories” in the top bar.': 'კატეგორიები შექმენით ზედა ზოლში ღილაკით „კატეგორიების მართვა“.',
+        'Holdings': 'ფონდი',
+        'Copies on shelf': 'ასლები თაროზე',
+        'Replacement cost ($)': 'აღდგენის ღირებულება ($)',
+        'Cover image': 'ყდის სურათი',
+        'No cover': 'ყდის გარეშე',
+        'Choose image…': 'სურათის არჩევა…',
+        'No file chosen': 'ფაილი არ არის არჩეული',
+        'JPEG, PNG, GIF or WEBP, up to 5 MB.': 'JPEG, PNG, GIF ან WEBP, 5 მბ-მდე.',
+        'Remove cover': 'ყდის წაშლა',
+        'Cancel': 'გაუქმება',
+        'Track borrowed copies, due dates and returns.': 'თვალი ადევნეთ ნასესხებ ასლებს, ვადებს და დაბრუნებებს.',
+        'Loan records': 'სესხების ჩანაწერები',
+        'Loan status': 'სესხების სტატუსი',
+        'All': 'ყველა',
+        'Search borrower, email or title…': 'მოძებნეთ მსესხებელი, ელფოსტა ან სათაური…',
+        'Search loans': 'სესხებების ძიება',
+        'Sort loans': 'სესხებების დალაგება',
+        'Due date (soonest)': 'დაბრუნების ვადა (უახლოესი)',
+        'Loan date (newest)': 'სესხების თარიღი (ახალი)',
+        'Return date (newest)': 'დაბრუნების თარიღი (ახალი)',
+        'Borrower A–Z': 'მსესხებელი ა–ჰ',
+        'Book': 'წიგნი',
+        'Borrower': 'მსესხებელი',
+        'Loaned': 'გასესხდა',
+        'Due': 'ვადა',
+        'Status': 'სტატუსი',
+        'Actions': 'მოქმედებები',
+        'Loan pages': 'სესხებების გვერდები',
+        'To lend a copy, use': 'ასლის გასასესხებლად გამოიყენეთ',
+        'Lend': 'გასესხება',
+        'on a book in the Catalog.': 'წიგნზე კატალოგში.',
+        'Close': 'დახურვა',
+        'Visitors can browse the catalog. Sign in to add books, manage categories and record loans.': 'სტუმრებს შეუძლიათ კატალოგის დათვალიერება. წიგნების დასამატებლად, კატეგორიების სამართავად და სესხებების დასაფიქსირებლად შედით სისტემაში.',
+        'Staff username:': 'პერსონალის მომხმარებელი:',
+        '· password:': '· პაროლი:',
+        'Username': 'მომხმარებელი',
+        'Password': 'პაროლი',
+        'Sign in': 'შესვლა',
+        'Lend a copy': 'ასლის გასესხება',
+        'Borrower name': 'მსესხებლის სახელი',
+        'Borrower email': 'მსესხებლის ელფოსტა',
+        'Loan period': 'სესხების ვადა',
+        '1 week': '1 კვირა',
+        '2 weeks': '2 კვირა',
+        '3 weeks': '3 კვირა',
+        '4 weeks': '4 კვირა',
+        'Confirm loan': 'სესხების დადასტურება',
+        'Categories': 'კატეგორიები',
+        'New category': 'ახალი კატეგორია',
+        'Name': 'სახელი',
+        'Add category': 'კატეგორიის დამატება',
+        'Save category': 'კატეგორიის შენახვა',
+        'Save changes': 'ცვლილებების შენახვა',
+        'Edit record': 'ჩანაწერის რედაქტირება',
+        'Saving…': 'ინახება…',
+        'Signing in…': 'შესვლა…',
+        'Uploading cover…': 'ყდა იტვირთება…',
+        'Removing cover…': 'ყდა იშლება…',
+        'Signed out. You are browsing as a visitor.': 'გამოხვედით. ახლა სტუმრად ათვალიერებთ.',
+        'Signed in as staff.': 'შეხვედით როგორც პერსონალი.',
+        'Wrong username or password.': 'არასწორი მომხმარებელი ან პაროლი.',
+        'Username is required': 'მომხმარებელი სავალდებულოა',
+        'Password is required': 'პაროლი სავალდებულოა',
+        'Name is required': 'სახელი სავალდებულოა',
+        'No matching titles': 'შესაბამისი წიგნები არ არის',
+        'The collection is empty': 'კოლექცია ცარიელია',
+        'Try a different search or clear the filters.': 'სცადეთ სხვა ძიება ან გაასუფთავეთ ფილტრები.',
+        'Add the first title with the form on the right.': 'პირველი წიგნი დაამატეთ მარჯვნივ მდებარე ფორმით.',
+        '‹ Prev': '‹ წინა',
+        'Next ›': 'შემდეგი ›',
+        'Previous page': 'წინა გვერდი',
+        'Next page': 'შემდეგი გვერდი',
+        'All copies on loan': 'ყველა ასლი გასესხებულია',
+        'No copies on shelf': 'თაროზე ასლები არ არის',
+        'Unknown author': 'უცნობი ავტორი',
+        'Untitled': 'უსათაურო',
+        'Uncategorized': 'კატეგორიის გარეშე',
+        'Edit': 'რედაქტირება',
+        'Remove': 'წაშლა',
+        'Delete': 'წაშლა',
+        'View titles': 'წიგნების ნახვა',
+        'No category (can’t be removed once set)': 'კატეგორიის გარეშე (დაყენების შემდეგ ვერ მოიხსნება)',
+        'available now': 'ახლა ხელმისაწვდომი',
+        'Loading catalog…': 'კატალოგი იტვირთება…',
+        'Could not load the catalog': 'კატალოგი ვერ ჩაიტვირთა',
+        'That title was already removed.': 'ეს წიგნი უკვე წაშლილი იყო.',
+        'Removed on save': 'წაიშლება შენახვისას',
+        'Cover preview': 'ყდის გადახედვა',
+        'Cover will be removed': 'ყდა წაიშლება',
+        'Keeping the current cover': 'მიმდინარე ყდა რჩება',
+        'Only JPEG, PNG, GIF or WEBP images are allowed': 'დაშვებულია მხოლოდ JPEG, PNG, GIF ან WEBP სურათები',
+        'Image must be 5 MB or smaller': 'სურათი უნდა იყოს 5 მბ ან ნაკლები',
+        'That title no longer exists.': 'ეს წიგნი აღარ არსებობს.',
+        'That title was removed by someone else.': 'ეს წიგნი სხვამ წაშალა.',
+        'Loading loans…': 'სესხებები იტვირთება…',
+        'Could not load loans': 'სესხებები ვერ ჩაიტვირთა',
+        'No copies on loan': 'გასესხებული ასლები არ არის',
+        'Lend a copy from the Catalog to start a loan record.': 'სესხების ჩანაწერის დასაწყებად გაასესხეთ ასლი კატალოგიდან.',
+        'Nothing overdue': 'ვადაგადაცილებული არ არის',
+        'Every borrowed copy is within its loan period.': 'ყველა ნასესხები ასლი ვადაშია.',
+        'No returns yet': 'დაბრუნებები ჯერ არ არის',
+        'Returned loans are kept here as a record.': 'დაბრუნებული სესხებები აქ ინახება ჩანაწერად.',
+        'No loan records yet': 'სესხების ჩანაწერები ჯერ არ არის',
+        'Lend a copy from the Catalog to create one.': 'ჩანაწერის შესაქმნელად გაასესხეთ ასლი კატალოგიდან.',
+        'No matching loans': 'შესაბამისი სესხებები არ არის',
+        'Due today': 'ვადა დღეს',
+        'Due tomorrow': 'ვადა ხვალ',
+        'Mark returned': 'დაბრუნებულად მონიშვნა',
+        'No categories yet': 'კატეგორიები ჯერ არ არის',
+        'Create one above to organize the collection.': 'კოლექციის მოსაწესრიგებლად შექმენით კატეგორია ზემოთ.',
+        'No description.': 'აღწერა არ არის.',
+        'A category with this name already exists': 'ამ სახელის კატეგორია უკვე არსებობს',
+        'Main': 'მთავარი',
+        'Overdue loans': 'ვადაგადაცილებული სესხებები',
+        'Interface language': 'ინტერფეისის ენა',
+        'BookShelf · Library Desk': 'BookShelf · ბიბლიოთეკის დახლი',
+      };
+
+      const KA_PATTERNS = [
+        [/^Showing (\d+)–(\d+) of (\d+) titles?$/, 'ნაჩვენებია $1–$2, სულ $3 წიგნი'],
+        [/^Showing (\d+)–(\d+) of (\d+) loans?$/, 'ნაჩვენებია $1–$2, სულ $3 სესხება'],
+        [/^Showing (\d+)–(\d+) of (\d+) results?$/, 'ნაჩვენებია $1–$2, სულ $3 შედეგი'],
+        [/^(\d+) titles? in the collection$/, '$1 წიგნი კოლექციაში'],
+        [/^(\d+) results? for (.*)$/, '$1 შედეგი: $2'],
+        [/^(\d+) titles? · #(\d+)$/, '$1 წიგნი · #$2'],
+        [/^(\d+) available$/, '$1 ხელმისაწვდომია'],
+        [/^· (\d+) on loan$/, '· $1 გასესხებულია'],
+        [/^Page (\d+)$/, 'გვერდი $1'],
+        [/^Shelf location · (.*)$/, 'თაროს ადგილი · $1'],
+        [/^Cover of (.*)$/, 'ყდა: $1'],
+        [/^Lend (.*)$/, 'გასესხება: $1'],
+        [/^Edit “(.*)”$/, 'რედაქტირება „$1“'],
+        [/^Edit (.*)$/, 'რედაქტირება: $1'],
+        [/^Remove (.*) from the collection$/, 'წაშლა კოლექციიდან: $1'],
+        [/^View titles in (.*)$/, 'წიგნები კატეგორიაში: $1'],
+        [/^Delete (.*)$/, 'წაშლა: $1'],
+        [/^Mark “(.*)” returned by (.*)$/, '„$1“ დაბრუნებულად მონიშვნა ($2)'],
+        [/^In (\d+) days$/, '$1 დღეში'],
+        [/^(\d+) days? late$/, '$1 დღით დაგვიანებული'],
+        [/^Due back on (.*)$/, 'დაბრუნების ვადა: $1'],
+        [/^Nothing matches “(.*)”\.$/, '„$1“-ს არაფერი შეესაბამება.'],
+        [/^Server responded with (\d+)$/, 'სერვერმა უპასუხა: $1'],
+        [/^server responded with (\d+)$/, 'სერვერმა უპასუხა: $1'],
+        [/^Request failed with status (\d+)\.$/, 'მოთხოვნა ვერ შესრულდა, სტატუსი $1.'],
+        [/^Could not load loan totals: (.*)$/, 'სესხებების ჯამი ვერ ჩაიტვირთა: $1'],
+        [/^Could not load categories: (.*)$/, 'კატეგორიები ვერ ჩაიტვირთა: $1'],
+        [/^Could not remove: (.*)$/, 'წაშლა ვერ მოხერხდა: $1'],
+        [/^Could not record the return: (.*)$/, 'დაბრუნება ვერ დაფიქსირდა: $1'],
+        [/^Network error: (.*)$/, 'ქსელის შეცდომა: $1'],
+        [/^Delete failed: (.*)$/, 'წაშლა ვერ მოხერხდა: $1'],
+        [/^Could not reach the server: (.*)$/, 'სერვერთან დაკავშირება ვერ მოხერხდა: $1'],
+        [/^Could not delete “(.*)”\.$/, '„$1“ ვერ წაიშალა.'],
+        [/^Removed “(.*)” from the collection\.$/, '„$1“ წაიშალა კოლექციიდან.'],
+        [/^Saved changes to “(.*)”\.$/, '„$1“-ის ცვლილებები შენახულია.'],
+        [/^Added “(.*)” to the collection\.$/, '„$1“ დაემატა კოლექციაში.'],
+        [/^Saved “(.*?)”, but the cover could not be updated: (.*)$/, '„$1“ შენახულია, მაგრამ ყდა ვერ განახლდა: $2'],
+        [/^Lent “(.*?)” to (.*?)\. Due back (.*)\.$/, '„$1“ გასესხდა $2-ზე. დაბრუნების ვადა: $3.'],
+        [/^“(.*)” is back on the shelf\.$/, '„$1“ დაბრუნდა თაროზე.'],
+        [/^Saved category “(.*)”\.$/, 'კატეგორია „$1“ შენახულია.'],
+        [/^Added category “(.*)”\.$/, 'კატეგორია „$1“ დაემატა.'],
+        [/^Deleted category “(.*)”\.$/, 'კატეგორია „$1“ წაიშალა.'],
+        [/^A category named “(.*)” already exists$/, 'კატეგორია სახელით „$1“ უკვე არსებობს'],
+        [/^“(.*)” still has (\d+) titles?\. Move or remove them first\.$/, '„$1“-ში ჯერ კიდევ არის $2 წიგნი. ჯერ გადაიტანეთ ან წაშალეთ ისინი.'],
+        [/^Remove “(.*)” from the collection\?\nIts loan history will be deleted too\.$/, 'წაიშალოს „$1“ კოლექციიდან?\nმისი სესხების ისტორიაც წაიშლება.'],
+        [/^Delete category “(.*)”\?$/, 'წაიშალოს კატეგორია „$1“?'],
+        [/^category #(\d+)$/, 'კატეგორია #$1'],
+        [/(.*)\. Is the BookShelf API running\?$/, '$1. მუშაობს BookShelf API?'],
+        [/^“(.*)” · record #(\d+)$/, '„$1“ · ჩანაწერი #$2'],
+      ];
+
+      function t(text) {
+        if (text == null || uiLang !== 'ka') return text;
+        const value = String(text);
+        const match = value.match(/^(\s*)([\s\S]*?)(\s*)$/);
+        const core = match[2];
+        if (!core) return value;
+        let translated = KA[core];
+        if (translated === undefined) {
+          for (const [pattern, replacement] of KA_PATTERNS) {
+            if (pattern.test(core)) {
+              translated = core.replace(pattern, replacement);
+              break;
+            }
+          }
+        }
+        if (translated === undefined) return value;
+        return match[1] + translated + match[3];
+      }
+
+      // Every API call asks for the chosen interface language
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        if (typeof input === 'string' && input.startsWith('/api/')) {
+          const url = new URL(input, window.location.origin);
+          url.searchParams.set('lang', uiLang);
+          const options = Object.assign({}, init || {});
+          options.headers = Object.assign({}, options.headers || {}, { 'Accept-Language': uiLang });
+          return nativeFetch(url.pathname + url.search + url.hash, options);
+        }
+        return nativeFetch(input, init);
+      };
+
+      const nativeConfirm = window.confirm.bind(window);
+      window.confirm = (message) => nativeConfirm(t(message));
+
+      const UI_SKIP = '.book-title, .book-author, .cell-main, .cat-item-name, .cat-item-desc, .badge, .code, .cover, .lend-book-title, .lend-book-sub, script, style';
+      const originalText = new WeakMap();
+      const renderedText = new WeakMap();
+      const originalAttrs = new WeakMap();
+
+      function translateTextNode(node) {
+        const parent = node.parentElement;
+        if (!parent) return;
+        if (parent.closest('#ui-language')) return;
+        if (parent.closest(UI_SKIP)) {
+          const label = node.nodeValue.trim();
+          if (label !== 'Uncategorized' && label !== 'Untitled' && label !== 'Unknown author' && label !== 'No description.') return;
+        }
+        const current = node.nodeValue;
+        if (!originalText.has(node) || current !== renderedText.get(node)) originalText.set(node, current);
+        const next = t(originalText.get(node));
+        renderedText.set(node, next);
+        if (next !== current) node.nodeValue = next;
+      }
+
+      function translateAttributes(el) {
+        if (el.closest(UI_SKIP) && !el.matches('.code')) return;
+        let saved = originalAttrs.get(el);
+        if (!saved) { saved = {}; originalAttrs.set(el, saved); }
+        ['placeholder', 'aria-label', 'title'].forEach((name) => {
+          if (!el.hasAttribute(name)) return;
+          const current = el.getAttribute(name);
+          if (!(name in saved) || current !== saved[name].rendered) saved[name] = { original: current };
+          const next = t(saved[name].original);
+          saved[name].rendered = next;
+          if (next !== current) el.setAttribute(name, next);
+        });
+      }
+
+      function translateTree(root) {
+        if (!root) return;
+        if (root.nodeType === Node.TEXT_NODE) { translateTextNode(root); return; }
+        if (root.nodeType !== Node.ELEMENT_NODE) return;
+        translateAttributes(root);
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+        let node = walker.nextNode();
+        while (node) {
+          if (node.nodeType === Node.TEXT_NODE) translateTextNode(node);
+          else translateAttributes(node);
+          node = walker.nextNode();
+        }
+      }
+
+      let translating = false;
+      const uiObserver = new MutationObserver(() => {
+        if (translating) return;
+        translating = true;
+        try { translateTree(document.body); } finally { translating = false; }
+      });
+
+      function applyUiLanguage() {
+        document.documentElement.lang = uiLang;
+        document.title = t('BookShelf · Library Desk');
+        translateTree(document.body);
+        const select = document.getElementById('ui-language');
+        if (select) select.value = uiLang;
+      }
+
       const API = '/api/books';
       const CATEGORIES_API = '/api/categories';
       const LOANS_API = '/api/loans';
@@ -1341,7 +1675,7 @@
       }
 
       // Fixed locale so dates read the same on every desk, e.g. "26 Oct 2026".
-      const DATE_LOCALE = 'en-GB';
+      const DATE_LOCALE = uiLang === 'ka' ? 'ka-GE' : 'en-GB';
 
       function formatDate(value) {
         const d = value instanceof Date ? value : parseDate(value);
@@ -1633,13 +1967,13 @@
         card.appendChild(coverElement(book));
 
         const body = el('div', 'book-body');
-        const title = el('h3', 'book-title', book.title || 'Untitled');
+        const title = el('h3', 'book-title', book.title || t('Untitled'));
         title.title = book.description || book.title || '';
         body.appendChild(title);
-        body.appendChild(el('div', 'book-author', book.author || 'Unknown author'));
+        body.appendChild(el('div', 'book-author', book.author || t('Unknown author')));
 
         const meta = el('div', 'meta-row');
-        meta.appendChild(el('span', 'badge' + (book.categoryName ? ' brand' : ' muted'), book.categoryName || 'Uncategorized'));
+        meta.appendChild(el('span', 'badge' + (book.categoryName ? ' brand' : ' muted'), book.categoryName || t('Uncategorized')));
         if (book.language) meta.appendChild(el('span', 'badge', book.language));
         if (book.shelfLocation) {
           const shelf = el('span', 'code', book.shelfLocation);
@@ -2122,7 +2456,7 @@
             return;
           }
 
-          if (isEdit && res.status === 404 && /book not found/i.test(serverMessage(body))) {
+          if (isEdit && res.status === 404 && /book not found|წიგნი ვერ მოიძებნა/i.test(serverMessage(body))) {
             stopEdit();
             toast('That title was removed by someone else.', true);
             await refreshCatalog();
@@ -2132,7 +2466,7 @@
 
           const message = serverMessage(body) || `Request failed with status ${res.status}.`;
           showError(els.formError, message);
-          if (/category not found/i.test(message)) loadCategories();
+          if (/category not found|კატეგორია ვერ მოიძებნა/i.test(message)) loadCategories();
         } catch (err) {
           showError(els.formError, 'Network error: ' + err.message);
         } finally {
@@ -2450,7 +2784,7 @@
         head.appendChild(el('span', 'cat-item-name', cat.name));
         head.appendChild(el('span', 'cat-item-count', `${plural(count, 'title')} · #${cat.id}`));
         item.appendChild(head);
-        item.appendChild(el('p', 'cat-item-desc' + (cat.description ? '' : ' empty'), cat.description || 'No description.'));
+        item.appendChild(el('p', 'cat-item-desc' + (cat.description ? '' : ' empty'), cat.description || t('No description.')));
 
         const action = (text, cls, label, onClick) => {
           const b = el('button', 'link-btn' + (cls ? ' ' + cls : ''), text);
@@ -2620,6 +2954,13 @@
       });
 
       // ===== Start =====
+
+      applyUiLanguage();
+      uiObserver.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title'] });
+      $('ui-language').addEventListener('change', (e) => {
+        try { localStorage.setItem(UI_LANG_KEY, e.target.value); } catch { /* storage unavailable */ }
+        window.location.reload();
+      });
 
       restoreStaffSession().then(() => {
         loadCategories();

@@ -15,12 +15,12 @@ public class Category {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Category name is required")
-    @Size(min = 2, max = 100, message = "Category name must be between 2 and 100 characters")
+    @NotBlank(message = "{validation.category.name.required}")
+    @Size(min = 2, max = 100, message = "{validation.category.name.size}")
     @Column(nullable = false, unique = true, length = 100)
     private String name;
 
-    @Size(max = 255, message = "Description cannot exceed 255 characters")
+    @Size(max = 255, message = "{validation.category.description.size}")
     private String description;
 
     @OneToMany(mappedBy = "category")

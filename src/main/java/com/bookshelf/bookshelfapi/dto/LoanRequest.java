@@ -5,20 +5,20 @@ import jakarta.validation.constraints.*;
 // What the librarian submits when lending a copy; dates are set by the server
 public class LoanRequest {
 
-    @NotNull(message = "Book is required")
+    @NotNull(message = "{validation.loan.book.required}")
     private Long bookId;
 
-    @NotBlank(message = "Borrower name is required")
-    @Size(max = 100, message = "Borrower name cannot exceed 100 characters")
+    @NotBlank(message = "{validation.loan.borrowerName.required}")
+    @Size(max = 100, message = "{validation.loan.borrowerName.size}")
     private String borrowerName;
 
-    @NotBlank(message = "Borrower email is required")
-    @Email(message = "Borrower email must be a valid email address")
+    @NotBlank(message = "{validation.loan.borrowerEmail.required}")
+    @Email(message = "{validation.loan.borrowerEmail.invalid}")
     private String borrowerEmail;
 
-    @NotNull(message = "Loan period is required")
-    @Min(value = 1, message = "Loan period must be at least 1 day")
-    @Max(value = 60, message = "Loan period cannot exceed 60 days")
+    @NotNull(message = "{validation.loan.days.required}")
+    @Min(value = 1, message = "{validation.loan.days.min}")
+    @Max(value = 60, message = "{validation.loan.days.max}")
     private Integer days;
 
     public Long getBookId() { return bookId; }

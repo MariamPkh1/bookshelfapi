@@ -1,6 +1,7 @@
 package com.bookshelf.bookshelfapi.controller;
 
 import com.bookshelf.bookshelfapi.dto.LoanRequest;
+import com.bookshelf.bookshelfapi.i18n.Messages;
 import com.bookshelf.bookshelfapi.dto.LoanResponse;
 import com.bookshelf.bookshelfapi.model.LoanStatus;
 import com.bookshelf.bookshelfapi.service.LoanService;
@@ -19,9 +20,11 @@ import java.util.Map;
 public class LoanController {
 
     private final LoanService loanService;
+    private final Messages messages;
 
-    public LoanController(LoanService loanService) {
+    public LoanController(LoanService loanService, Messages messages) {
         this.loanService = loanService;
+        this.messages = messages;
     }
 
     // GET /api/loans?status=OVERDUE&keyword=emma&page=0&size=10&sort=dueDate,asc
@@ -49,12 +52,16 @@ public class LoanController {
     // POST /api/loans  { "bookId": 3, "borrowerName": "...", "borrowerEmail": "...", "days": 14 }
     @PostMapping
     public ResponseEntity<LoanResponse> lendBook(@Valid @RequestBody LoanRequest request) {
-        return ResponseEntity.status(201).body(LoanResponse.fromEntity(loanService.lendBook(request)));
+        return ResponseEntity.status(201)
+                .header(Messages.STATUS_HEADER, messages.headerValue("status.loan.created"))
+                .body(LoanResponse.fromEntity(loanService.lendBook(request)));
     }
 
     // PUT /api/loans/{id}/return
     @PutMapping("/{id}/return")
-    public LoanResponse returnLoan(@PathVariable Long id) {
-        return LoanResponse.fromEntity(loanService.returnLoan(id));
+    public ResponseEntity<LoanResponse> returnLoan(@PathVariable Long id) {
+        return ResponseEntity.ok()
+                .header(Messages.STATUS_HEADER, messages.headerValue("status.loan.returned"))
+                .body(LoanResponse.fromEntity(loanService.returnLoan(id)));
     }
 }

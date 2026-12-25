@@ -18,41 +18,41 @@ public class Book {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Title is required")
-    @Size(min = 1, max = 255, message = "Title must be between 1 and 255 characters")
+    @NotBlank(message = "{validation.book.title.required}")
+    @Size(min = 1, max = 255, message = "{validation.book.title.size}")
     @Column(nullable = false)
     private String title;
 
-    @NotBlank(message = "Author is required")
+    @NotBlank(message = "{validation.book.author.required}")
     @Column(nullable = false)
     private String author;
 
-    @Size(max = 2000, message = "Description cannot exceed 2000 characters")
+    @Size(max = 2000, message = "{validation.book.description.size}")
     @Column(length = 2000)
     private String description;
 
     // What the library charges if a borrowed copy is lost or damaged
-    @NotNull(message = "Replacement cost is required")
-    @DecimalMin(value = "0.01", message = "Replacement cost must be at least 0.01")
+    @NotNull(message = "{validation.book.replacementCost.required}")
+    @DecimalMin(value = "0.01", message = "{validation.book.replacementCost.min}")
     @Column(nullable = false)
     private BigDecimal replacementCost;
 
     // Copies currently on the shelf; lending one lowers it, returning raises it
-    @NotNull(message = "Copies available is required")
-    @Min(value = 0, message = "Copies available cannot be negative")
+    @NotNull(message = "{validation.book.copiesAvailable.required}")
+    @Min(value = 0, message = "{validation.book.copiesAvailable.min}")
     @Column(nullable = false)
     private Integer copiesAvailable;
 
     private String isbn;
 
-    @NotBlank(message = "Language is required")
-    @Size(max = 40, message = "Language cannot exceed 40 characters")
+    @NotBlank(message = "{validation.book.language.required}")
+    @Size(max = 40, message = "{validation.book.language.size}")
     @Column(nullable = false, length = 40)
     private String language;
 
     // Call number on the shelf, e.g. FIC-ORW-01 (section, author code, copy number)
     @Pattern(regexp = "^[A-Z]{2,4}-[A-Z]{2,4}(-[0-9]{1,3})?$",
-            message = "Shelf location must look like FIC-ORW or FIC-ORW-01")
+            message = "{validation.book.shelfLocation.pattern}")
     @Column(length = 20)
     private String shelfLocation;
 

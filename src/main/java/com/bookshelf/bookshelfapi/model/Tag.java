@@ -15,8 +15,8 @@ public class Tag {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Tag name is required")
-    @Size(max = 50, message = "Tag name cannot exceed 50 characters")
+    @NotBlank(message = "{validation.tag.name.required}")
+    @Size(max = 50, message = "{validation.tag.name.size}")
     @Column(nullable = false, unique = true, length = 50)
     private String name;
 

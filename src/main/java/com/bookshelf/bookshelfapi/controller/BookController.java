@@ -1,6 +1,7 @@
 package com.bookshelf.bookshelfapi.controller;
 
 import com.bookshelf.bookshelfapi.exception.ResourceNotFoundException;
+import com.bookshelf.bookshelfapi.i18n.Messages;
 import com.bookshelf.bookshelfapi.model.Book;
 import com.bookshelf.bookshelfapi.service.BookService;
 import jakarta.validation.Valid;
@@ -28,9 +29,11 @@ import java.util.Map;
 public class BookController {
 
     private final BookService bookService;
+    private final Messages messages;
 
-    public BookController(BookService bookService) {
+    public BookController(BookService bookService, Messages messages) {
         this.bookService = bookService;
+        this.messages = messages;
     }
 
     // GET /api/books?page=0&size=5&sort=title,asc
@@ -65,47 +68,57 @@ public class BookController {
     @GetMapping("/{id}")
     public Book getBookById(@PathVariable Long id) {
         return bookService.getBookById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Book not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("book.notFound", id));
     }
     // POST /api/books
     @PostMapping
     public ResponseEntity<Book> createBook(@Valid @RequestBody Book book,
                                            @RequestParam(required = false) Long categoryId) {
         Book created = bookService.createBook(book, categoryId);
-        return ResponseEntity.status(201).body(created);
+        return ResponseEntity.status(201)
+                .header(Messages.STATUS_HEADER, messages.headerValue("status.book.created"))
+                .body(created);
     }
     // PUT /api/books/{id}
     @PutMapping("/{id}")
-    public Book updateBook(@PathVariable Long id,
+    public ResponseEntity<Book> updateBook(@PathVariable Long id,
                            @Valid @RequestBody Book book,
                            @RequestParam(required = false) Long categoryId) {
-        return bookService.updateBook(id, book, categoryId);
+        return ResponseEntity.ok()
+                .header(Messages.STATUS_HEADER, messages.headerValue("status.book.updated"))
+                .body(bookService.updateBook(id, book, categoryId));
     }
 
     // PATCH /api/books/{id}  e.g. {"replacementCost": 19.99} updates only that field
     @PatchMapping("/{id}")
-    public Book patchBook(@PathVariable Long id, @RequestBody Map<String, Object> updates) {
-        return bookService.patchBook(id, updates);
+    public ResponseEntity<Book> patchBook(@PathVariable Long id, @RequestBody Map<String, Object> updates) {
+        return ResponseEntity.ok()
+                .header(Messages.STATUS_HEADER, messages.headerValue("status.book.updated"))
+                .body(bookService.patchBook(id, updates));
     }
 
-    // DELETE /api/books/{id}
+    // DELETE /api/books/{id} -> { "status": 200, "message": "..." }
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteBook(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> deleteBook(@PathVariable Long id) {
         bookService.deleteBook(id);
-        return ResponseEntity.noContent().build();
+        return messages.statusBody(200, "status.book.deleted", id);
     }
 
     // POST /api/books/{id}/cover  (multipart/form-data, field name "file")
     @PostMapping(value = "/{id}/cover", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Book uploadCoverImage(@PathVariable Long id,
+    public ResponseEntity<Book> uploadCoverImage(@PathVariable Long id,
                                  @RequestParam("file") MultipartFile file) {
-        return bookService.uploadCoverImage(id, file);
+        return ResponseEntity.ok()
+                .header(Messages.STATUS_HEADER, messages.headerValue("status.book.coverUploaded"))
+                .body(bookService.uploadCoverImage(id, file));
     }
 
     // DELETE /api/books/{id}/cover
     @DeleteMapping("/{id}/cover")
-    public Book removeCoverImage(@PathVariable Long id) {
-        return bookService.removeCoverImage(id);
+    public ResponseEntity<Book> removeCoverImage(@PathVariable Long id) {
+        return ResponseEntity.ok()
+                .header(Messages.STATUS_HEADER, messages.headerValue("status.book.coverRemoved"))
+                .body(bookService.removeCoverImage(id));
     }
 
     // GET /api/books/{id}/cover
@@ -119,14 +132,18 @@ public class BookController {
 
     // POST /api/books/{bookId}/tags/{tagId}
     @PostMapping("/{bookId}/tags/{tagId}")
-    public Book addTagToBook(@PathVariable Long bookId, @PathVariable Long tagId) {
-        return bookService.addTagToBook(bookId, tagId);
+    public ResponseEntity<Book> addTagToBook(@PathVariable Long bookId, @PathVariable Long tagId) {
+        return ResponseEntity.ok()
+                .header(Messages.STATUS_HEADER, messages.headerValue("status.book.tagAdded"))
+                .body(bookService.addTagToBook(bookId, tagId));
     }
 
     // DELETE /api/books/{bookId}/tags/{tagId}
     @DeleteMapping("/{bookId}/tags/{tagId}")
-    public Book removeTagFromBook(@PathVariable Long bookId, @PathVariable Long tagId) {
-        return bookService.removeTagFromBook(bookId, tagId);
+    public ResponseEntity<Book> removeTagFromBook(@PathVariable Long bookId, @PathVariable Long tagId) {
+        return ResponseEntity.ok()
+                .header(Messages.STATUS_HEADER, messages.headerValue("status.book.tagRemoved"))
+                .body(bookService.removeTagFromBook(bookId, tagId));
     }
 
     // GET /api/books/category/{categoryId}

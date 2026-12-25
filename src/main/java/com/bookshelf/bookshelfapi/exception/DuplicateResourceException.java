@@ -1,7 +1,7 @@
 package com.bookshelf.bookshelfapi.exception;
 
-public class DuplicateResourceException extends RuntimeException {
-    public DuplicateResourceException(String message) {
-        super(message);
+public class DuplicateResourceException extends LocalizedException {
+    public DuplicateResourceException(String messageKey, Object... args) {
+        super(messageKey, args);
     }
 }

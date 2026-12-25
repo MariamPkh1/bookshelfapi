@@ -1,6 +1,7 @@
 package com.bookshelf.bookshelfapi.controller;
 
 import com.bookshelf.bookshelfapi.dto.CategoryResponse;
+import com.bookshelf.bookshelfapi.i18n.Messages;
 import com.bookshelf.bookshelfapi.model.Category;
 import com.bookshelf.bookshelfapi.service.CategoryService;
 import jakarta.validation.Valid;
@@ -16,9 +17,11 @@ import java.util.Map;
 public class CategoryController {
 
     private final CategoryService categoryService;
+    private final Messages messages;
 
-    public CategoryController(CategoryService categoryService) {
+    public CategoryController(CategoryService categoryService, Messages messages) {
         this.categoryService = categoryService;
+        this.messages = messages;
     }
 
     // GET /api/categories
@@ -42,19 +45,23 @@ public class CategoryController {
     // POST /api/categories
     @PostMapping
     public ResponseEntity<Category> createCategory(@Valid @RequestBody Category category) {
-        return ResponseEntity.status(201).body(categoryService.createCategory(category));
+        return ResponseEntity.status(201)
+                .header(Messages.STATUS_HEADER, messages.headerValue("status.category.created"))
+                .body(categoryService.createCategory(category));
     }
 
     // PUT /api/categories/{id}
     @PutMapping("/{id}")
-    public Category updateCategory(@PathVariable Long id, @Valid @RequestBody Category category) {
-        return categoryService.updateCategory(id, category);
+    public ResponseEntity<Category> updateCategory(@PathVariable Long id, @Valid @RequestBody Category category) {
+        return ResponseEntity.ok()
+                .header(Messages.STATUS_HEADER, messages.headerValue("status.category.updated"))
+                .body(categoryService.updateCategory(id, category));
     }
 
-    // DELETE /api/categories/{id}
+    // DELETE /api/categories/{id} -> { "status": 200, "message": "..." }
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCategory(@PathVariable Long id) {
+    public ResponseEntity<Map<String, Object>> deleteCategory(@PathVariable Long id) {
         categoryService.deleteCategory(id);
-        return ResponseEntity.noContent().build();
+        return messages.statusBody(200, "status.category.deleted", id);
     }
 }

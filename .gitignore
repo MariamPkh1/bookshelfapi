@@ -6,6 +6,7 @@ uploads/
 
 ### Logs and OS files ###
 *.log
+logs/
 .DS_Store
 Thumbs.db
 .mvn/wrapper/maven-wrapper.jar
